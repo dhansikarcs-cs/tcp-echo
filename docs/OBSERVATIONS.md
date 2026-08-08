@@ -72,6 +72,29 @@ Also observed while diagnosing:
 
 - Connecting to a **closed loopback port takes ~2 seconds** to be refused on this machine (`connect_ex` returned error 10061 after 2.047s) instead of instantly. Something on the system delays the refusal. A test timeout shorter than that turns "refused" into `TimeoutError`. This is environment-specific behavior worth knowing about.
 
+## 7. I ran the experiments myself
+
+Hands-on results from running the real thing:
+
+- **Second client while the first is connected → "empty nothing else."** Client 2 printed `Connected to 127.0.0.1:9000` but typing produced nothing. The OS had completed the handshake and parked client 2 in the kernel queue, but the server never answered the call. Whatever I typed went into a void — the server never read it. This is "on hold forever," and it matches the prediction exactly.
+- **Then the connections died with `ConnectionResetError: [WinError 10054]`.** When the server process went away (client 1 closed, so the server exited) while client 2 was still hanging, the OS sent a reset and both sides saw "forcibly closed." Key difference to remember: a **clean hang-up** shows as `disconnected` / empty `recv()`; a **reset** shows as 10054.
+- **Port mismatch (client on 9999, server on 9000) → `ConnectionRefusedError: [WinError 10061]`.** "Nothing is listening at that number." Refused (10061) and reset (10054) and hang-forever are three different stages of the same call.
+
+## 8. The fix: thread per client
+
+The server now loops on `accept()` and gives every client its own thread:
+
+```python
+while True:
+    conn, addr = server.accept()
+    thread = threading.Thread(target=handle_client, args=(conn, addr))
+    thread.start()
+```
+
+Tested: two clients connected at once, each sending messages and getting their own echo back with no cross-talk. **4/4 tests pass.** Client 2 no longer hangs — a real thread sits waiting on its socket while `accept()` keeps answering new calls.
+
+The trade-off to remember: one thread per client is simple and correct, but a thread costs memory and each one takes a turn on the CPU. It's fine for a handful of clients and terrible for thousands — that's why production servers use `select` / event loops instead.
+
 ---
 
 ## Things to try yourself (and why)

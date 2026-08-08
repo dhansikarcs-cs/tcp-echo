@@ -65,6 +65,24 @@ class EchoServerTests(unittest.TestCase):
         finally:
             sock.close()
 
+    def test_two_clients_echo_independently(self):
+        # The point of the threaded server: two clients at once, each getting
+        # their own echo back with no cross-talk.
+        a = socket.create_connection((HOST, PORT), timeout=4)
+        b = socket.create_connection((HOST, PORT), timeout=4)
+        try:
+            for sock in (a, b):
+                sock.settimeout(4)
+            a.sendall(b"from-a")
+            self.assertEqual(self.recv_exact(a, 6), b"from-a")
+            b.sendall(b"from-b")
+            self.assertEqual(self.recv_exact(b, 6), b"from-b")
+            a.sendall(b"again-a")
+            self.assertEqual(self.recv_exact(a, 7), b"again-a")
+        finally:
+            a.close()
+            b.close()
+
     def test_connection_refused_when_no_server(self):
         # Grab a free port by binding and closing, then try to connect.
         probe = socket.socket()

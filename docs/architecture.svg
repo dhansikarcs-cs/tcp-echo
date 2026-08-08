@@ -6,8 +6,8 @@
     <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M 0 0 L 10 5 L 0 10 z" fill="#1e8449"/>
     </marker>
-    <marker id="arrow-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M 0 0 L 10 5 L 0 10 z" fill="#7f8c8d"/>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#2980b9"/>
     </marker>
   </defs>
 
@@ -48,54 +48,39 @@
   <line x1="660" y1="170" x2="260" y2="170" stroke="#1e8449" stroke-width="2" marker-end="url(#arrow-green)"/>
   <text x="460" y="164" text-anchor="middle" font-size="11" fill="#1e8449">5. recv(1024) → b"hi"</text>
 
-  <!-- ============ PANEL 2: why client 2 hangs ============ -->
-  <text x="40" y="230" font-size="14" font-weight="bold" fill="#2c3e50">2) Why the 2nd client hangs — the server only calls accept() once</text>
+  <!-- ============ PANEL 2: threaded server ============ -->
+  <text x="40" y="230" font-size="14" font-weight="bold" fill="#2c3e50">2) Now: thread per client — the server can serve many clients at once</text>
 
-  <!-- client 1 -->
-  <rect x="50" y="270" width="200" height="70" rx="6" fill="#d5f5e3" stroke="#1e8449" stroke-width="2"/>
-  <text x="150" y="294" text-anchor="middle" font-size="12" font-weight="bold" fill="#145a32">CLIENT 1</text>
-  <text x="150" y="312" text-anchor="middle" font-size="11" fill="#2c3e50">accepted by accept()</text>
-  <text x="150" y="328" text-anchor="middle" font-size="11" fill="#2c3e50">chatting (echo loop)</text>
+  <!-- clients -->
+  <rect x="50" y="270" width="170" height="70" rx="6" fill="#d5f5e3" stroke="#1e8449" stroke-width="2"/>
+  <text x="135" y="294" text-anchor="middle" font-size="12" font-weight="bold" fill="#145a32">CLIENT 1</text>
+  <text x="135" y="312" text-anchor="middle" font-size="11" fill="#2c3e50">types "hi"</text>
+  <text x="135" y="328" text-anchor="middle" font-size="11" fill="#2c3e50">gets echo back</text>
 
-  <!-- client 2 -->
-  <rect x="50" y="390" width="200" height="70" rx="6" fill="#fadbd8" stroke="#c0392b" stroke-width="2"/>
-  <text x="150" y="414" text-anchor="middle" font-size="12" font-weight="bold" fill="#78281f">CLIENT 2</text>
-  <text x="150" y="432" text-anchor="middle" font-size="11" fill="#2c3e50">connect() succeeds at OS level</text>
-  <text x="150" y="448" text-anchor="middle" font-size="11" fill="#2c3e50">but never gets an echo → hangs</text>
-
-  <!-- OS backlog -->
-  <rect x="340" y="320" width="230" height="110" rx="6" fill="#f4f6f6" stroke="#7f8c8d" stroke-width="2" stroke-dasharray="6 4"/>
-  <text x="455" y="342" text-anchor="middle" font-size="12" font-weight="bold" fill="#566573">OS connection queue</text>
-  <text x="455" y="360" text-anchor="middle" font-size="11" fill="#566573">kernel holds pending</text>
-  <text x="455" y="376" text-anchor="middle" font-size="11" fill="#566573">connections here</text>
-  <text x="455" y="392" text-anchor="middle" font-size="11" fill="#566573">size = listen(1) backlog</text>
-  <text x="455" y="414" text-anchor="middle" font-size="11" fill="#7f8c8d">client 2 waits here</text>
+  <rect x="50" y="400" width="170" height="70" rx="6" fill="#d5f5e3" stroke="#1e8449" stroke-width="2"/>
+  <text x="135" y="424" text-anchor="middle" font-size="12" font-weight="bold" fill="#145a32">CLIENT 2</text>
+  <text x="135" y="442" text-anchor="middle" font-size="11" fill="#2c3e50">types "hey"</text>
+  <text x="135" y="458" text-anchor="middle" font-size="11" fill="#2c3e50">gets echo back</text>
 
   <!-- server -->
-  <rect x="660" y="300" width="210" height="120" rx="6" fill="#fef9e7" stroke="#d4ac0d" stroke-width="2"/>
-  <text x="765" y="322" text-anchor="middle" font-size="13" font-weight="bold" fill="#7d6608">SERVER</text>
-  <text x="765" y="342" text-anchor="middle" font-size="11" fill="#2c3e50">accept()  ← called ONCE</text>
-  <text x="765" y="360" text-anchor="middle" font-size="11" fill="#2c3e50">then loops on recv()</text>
-  <text x="765" y="378" text-anchor="middle" font-size="11" fill="#2c3e50">until that client closes</text>
-  <text x="765" y="396" text-anchor="middle" font-size="11" fill="#c0392b">never accepts client 2</text>
-  <text x="765" y="412" text-anchor="middle" font-size="11" fill="#2c3e50">program is single-threaded</text>
+  <rect x="470" y="300" width="400" height="150" rx="6" fill="#fef9e7" stroke="#d4ac0d" stroke-width="2"/>
+  <text x="670" y="322" text-anchor="middle" font-size="13" font-weight="bold" fill="#7d6608">SERVER — accept() loop</text>
+  <text x="670" y="344" text-anchor="middle" font-size="11" fill="#2c3e50">while True:</text>
+  <text x="670" y="360" text-anchor="middle" font-size="11" fill="#2c3e50">    conn = accept()          # answer the next call</text>
+  <text x="670" y="376" text-anchor="middle" font-size="11" fill="#2c3e50">    Thread(handle_client)    # hand it to a worker</text>
+  <text x="670" y="396" text-anchor="middle" font-size="11" fill="#2c3e50">thread 1 → waiting on client 1's socket</text>
+  <text x="670" y="412" text-anchor="middle" font-size="11" fill="#2c3e50">thread 2 → waiting on client 2's socket</text>
+  <text x="670" y="432" text-anchor="middle" font-size="11" fill="#7d6608">no thread blocks accept() — it just keeps answering</text>
 
   <!-- arrows -->
-  <line x1="250" y1="305" x2="340" y2="340" stroke="#1e8449" stroke-width="2" marker-end="url(#arrow-green)"/>
-  <text x="275" y="322" font-size="11" fill="#1e8449">accepted</text>
+  <line x1="220" y1="300" x2="470" y2="330" stroke="#1e8449" stroke-width="2" marker-end="url(#arrow-green)"/>
+  <text x="300" y="320" font-size="11" fill="#1e8449">connected</text>
 
-  <line x1="250" y1="425" x2="340" y2="390" stroke="#7f8c8d" stroke-width="2" marker-end="url(#arrow-gray)"/>
-  <text x="275" y="418" font-size="11" fill="#7f8c8d">queued</text>
+  <line x1="220" y1="430" x2="470" y2="410" stroke="#1e8449" stroke-width="2" marker-end="url(#arrow-green)"/>
+  <text x="300" y="446" font-size="11" fill="#1e8449">connected</text>
 
-  <line x1="570" y1="360" x2="660" y2="360" stroke="#7f8c8d" stroke-width="2" marker-end="url(#arrow-gray)"/>
-  <text x="615" y="352" font-size="11" fill="#7f8c8d">next accept()</text>
-
-  <!-- legend -->
-  <text x="40" y="510" font-size="12" font-weight="bold" fill="#2c3e50">Legend</text>
-  <line x1="40" y1="532" x2="90" y2="532" stroke="#c0392b" stroke-width="3" marker-end="url(#arrow-red)"/>
-  <text x="100" y="537" font-size="11" fill="#2c3e50">TCP handshake / connection setup</text>
-  <line x1="340" y1="532" x2="390" y2="532" stroke="#1e8449" stroke-width="3" marker-end="url(#arrow-green)"/>
-  <text x="400" y="537" font-size="11" fill="#2c3e50">application data (send / recv)</text>
-  <line x1="640" y1="532" x2="690" y2="532" stroke="#7f8c8d" stroke-width="3" marker-end="url(#arrow-gray)"/>
-  <text x="700" y="537" font-size="11" fill="#2c3e50">pending / waiting</text>
+  <!-- lesson note -->
+  <text x="40" y="510" font-size="12" font-weight="bold" fill="#c0392b">Lesson we saw live: before threads, the server called accept() ONCE.</text>
+  <text x="40" y="530" font-size="11" fill="#2c3e50">Client 2's connect() succeeded at the OS level but the server never accepted it — so it sat in the kernel queue,</text>
+  <text x="40" y="546" font-size="11" fill="#2c3e50">"on hold", and typed into a void until the server died and the OS reset the connection (WinError 10054).</text>
 </svg>
